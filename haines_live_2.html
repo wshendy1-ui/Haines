@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haines Index — Live</title>
+<style>
+  :root{
+    --bg:#0e1621; --panel:#16212f; --panel2:#1b2836; --line:#2a3b4f;
+    --ink:#e7eef6; --muted:#93a6bb; --ember:#ff8a3d; --ember-dim:#c9701f;
+    --vlow:#3fb950; --low:#c9b53f; --mod:#f0932b; --high:#f04a3f;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","Consolas","Roboto Mono",monospace;
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:
+      radial-gradient(1200px 500px at 80% -10%, #1d2a3a 0%, rgba(29,42,58,0) 60%),
+      var(--bg);
+    color:var(--ink);font-family:var(--sans);line-height:1.45;
+    -webkit-font-smoothing:antialiased;padding:22px 16px 40px}
+  .wrap{max-width:920px;margin:0 auto}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);padding-bottom:14px}
+  h1{font-size:20px;letter-spacing:.2px;margin:0;font-weight:650}
+  h1 .mk{color:var(--ember)}
+  .sub{color:var(--muted);font-size:12.5px;font-family:var(--mono)}
+
+  .search{margin-top:16px}
+  .search > label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:4px}
+  .combo{position:relative}
+  .combo > input{width:100%}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);max-height:288px;overflow:auto;padding:4px}
+  .suggest[hidden]{display:none}
+  .sg{display:block;width:100%;background:transparent;border:0;color:var(--ink);text-align:left;
+    padding:8px 10px;border-radius:6px;font-family:var(--mono);cursor:pointer}
+  .sg .main{font-size:13px;font-weight:500}
+  .sg .sub2{font-size:11px;color:var(--muted);margin-top:1px}
+  .sg:hover,.sg.active{background:rgba(255,138,61,.14)}
+  .sg:hover .main,.sg.active .main{color:#fff}
+  .sg.info{color:var(--muted);font-style:italic;font-size:12px;cursor:default}
+  .sg.info:hover{background:transparent}
+  .place{color:var(--ember);font-family:var(--mono);font-size:12.5px;margin:8px 2px 0;min-height:16px}
+
+  form{display:grid;grid-template-columns:repeat(2,1fr) auto;gap:10px 12px;
+    margin:14px 0 6px;align-items:end}
+  .eyebrow{grid-column:1 / -1;color:var(--muted);font-size:11px;text-transform:uppercase;
+    letter-spacing:.7px;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+  .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .f.wide{grid-column:span 2}
+  label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+  input,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:9px 10px;font:inherit;font-size:14px}
+  input:focus,select:focus{outline:2px solid var(--ember);outline-offset:1px;border-color:var(--ember)}
+  .hint{font-size:10.5px;color:var(--muted);font-family:var(--mono)}
+  .actions{display:flex;gap:8px;grid-column:1 / -1;flex-wrap:wrap}
+  button{background:var(--ember);color:#1a120a;border:0;border-radius:7px;
+    padding:9px 16px;font:inherit;font-weight:650;font-size:14px;cursor:pointer}
+  button:hover{background:#ffa05e}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500}
+  button.ghost:hover{color:var(--ink);border-color:var(--muted)}
+
+  .status{min-height:20px;font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:6px 2px 2px}
+  .status.err{color:#ffb4ad}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;position:relative;overflow:hidden}
+  .card .tag{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+  .card h2{margin:2px 0 2px;font-size:17px;font-weight:650}
+  .when{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:2px}
+  .levels{font-family:var(--mono);font-size:11.5px;color:var(--ember);margin:8px 0 12px;
+    border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:8px 0}
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px}
+  td{padding:3px 0}
+  td.k{color:var(--muted)}
+  td.v{text-align:right;font-variant-numeric:tabular-nums}
+  .rowsplit{border-top:1px solid var(--line)}
+  .readout{display:flex;align-items:center;gap:14px;margin-top:14px}
+  .num{font-family:var(--mono);font-size:44px;font-weight:680;line-height:1;min-width:64px;
+    text-align:center;border-radius:12px;padding:10px 0;border:2px solid var(--line)}
+  .chip{font-size:12.5px;font-weight:650;letter-spacing:.4px;padding:5px 11px;border-radius:999px;
+    text-transform:uppercase}
+  .meta{color:var(--muted);font-size:12px;font-family:var(--mono)}
+  .bd-vlow{border-color:var(--vlow)} .bg-vlow{background:rgba(63,185,80,.16);color:var(--vlow)}
+  .bd-low{border-color:var(--low)}   .bg-low{background:rgba(201,181,63,.16);color:var(--low)}
+  .bd-mod{border-color:var(--mod)}   .bg-mod{background:rgba(240,147,43,.18);color:var(--mod)}
+  .bd-high{border-color:var(--high)} .bg-high{background:rgba(240,74,63,.18);color:var(--high)}
+  .foot{margin-top:20px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:12px}
+  .foot b{color:var(--ink);font-weight:600}
+  .foot code{font-family:var(--mono);color:var(--ember)}
+  a{color:var(--ember)}
+  @media (max-width:640px){
+    form{grid-template-columns:1fr 1fr}
+    .cards{grid-template-columns:1fr}
+    .num{font-size:38px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Haines Index <span class="mk">— Live</span></h1>
+    <span class="sub">GFS / HRRR pressure-level data · Open-Meteo · no key</span>
+  </header>
+
+  <section class="search">
+    <label for="q">Search a place</label>
+    <div class="combo">
+      <input id="q" role="combobox" aria-expanded="false" aria-autocomplete="list"
+             aria-controls="suggest" placeholder="start typing… e.g. Manti, Utah  ·  Boise ID  ·  Missoula" autocomplete="off">
+      <div class="suggest" id="suggest" role="listbox" aria-label="Location suggestions" hidden></div>
+    </div>
+    <div class="place" id="place"></div>
+  </section>
+
+  <form id="f" autocomplete="off">
+    <div class="eyebrow">or enter coordinates</div>
+    <div class="f"><label for="lat">Latitude</label><input id="lat" inputmode="decimal" value="39.35"></div>
+    <div class="f"><label for="lon">Longitude</label><input id="lon" inputmode="decimal" value="-111.45"></div>
+    <div class="f"><label for="date">Forecast day</label><input id="date" type="date"></div>
+    <div class="f"><label for="variant">Elevation variant</label>
+      <select id="variant">
+        <option value="High">High — 700/500 mb (mountains)</option>
+        <option value="Mid">Mid — 850/700 mb</option>
+        <option value="Low">Low — 950/850 mb (near sea level)</option>
+      </select>
+    </div>
+    <div class="f wide"><label for="tz">Timezone</label><input id="tz" value="auto">
+      <span class="hint">“auto” follows the location; a place search fills the real zone</span></div>
+    <div class="actions">
+      <button type="submit">Fetch Haines</button>
+      <button type="button" class="ghost" id="loc">Use my location</button>
+    </div>
+  </form>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="cards" id="cards" hidden>
+    <div class="card" id="card-day"></div>
+    <div class="card" id="card-night"></div>
+  </div>
+
+  <div class="foot">
+    <p><b>Daytime</b> = 16:00 local on the chosen day. <b>Overnight</b> = 04:00 local the next morning.
+       The elevation variant sets which pressure levels are sampled; pick by terrain height (Low &lt;1,000 ft,
+       Mid 1,000–3,000 ft, High &gt;3,000 ft).</p>
+    <p>Values are model output (GFS ~25 km, HRRR where available), not observed soundings — the same kind of data
+       NWS grids use for Haines. Index = stability term + moisture term (each 1–3), total 2–6:
+       2–3 very low · 4 low · 5 moderate · 6 high. For the High variant the 700/500 mb temps barely cycle
+       through the day, so daytime vs overnight will differ little; the split matters more for Mid/Low.</p>
+    <p class="meta" id="src"></p>
+  </div>
+</div>
+
+<script>
+const VARIANTS = {
+  High:{upper:500,lower:700,moist:700,sc1:18,sc2:22,mc1:15,mc2:21,moistUsesUpper:false},
+  Mid: {upper:700,lower:850,moist:850,sc1:6, sc2:11,mc1:6, mc2:13,moistUsesUpper:false},
+  Low: {upper:850,lower:950,moist:850,sc1:4, sc2:8, mc1:6, mc2:10,moistUsesUpper:true},
+};
+const CATS = [
+  {max:3,name:'Very low',key:'vlow'},
+  {max:4,name:'Low',key:'low'},
+  {max:5,name:'Moderate',key:'mod'},
+  {max:6,name:'High',key:'high'},
+];
+const $ = id => document.getElementById(id);
+const num = (v,d=1)=> (v==null||Number.isNaN(v)) ? '—' : Number(v).toFixed(d);
+const pad = n => String(n).padStart(2,'0');
+function todayISO(){ const n=new Date(); return `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`; }
+function addDays(iso,n){
+  const [y,m,d]=iso.split('-').map(Number);
+  const dt=new Date(Date.UTC(y,m-1,d)); dt.setUTCDate(dt.getUTCDate()+n);
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth()+1)}-${pad(dt.getUTCDate())}`;
+}
+function setStatus(msg,err){ const s=$('status'); s.className='status'+(err?' err':''); s.textContent=msg; }
+function term(delta,c1,c2){ if(delta==null) return null; return delta<c1?1:delta<c2?2:3; }
+function catFor(h){ for(const c of CATS){ if(h<=c.max) return c; } return CATS[CATS.length-1]; }
+function tempAt(H,lvl,i){ const a=H['temperature_'+lvl+'hPa']; return a? a[i] : null; }
+function dewAt(H,lvl,i){ const a=H['dew_point_'+lvl+'hPa']; return a? a[i] : null; }
+
+function computeAt(H,i,V){
+  const upperT=tempAt(H,V.upper,i), lowerT=tempAt(H,V.lower,i), dew=dewAt(H,V.moist,i);
+  const moistT=V.moistUsesUpper?upperT:lowerT;
+  const sd=(upperT==null||lowerT==null)?null:(lowerT-upperT);
+  const md=(moistT==null||dew==null)?null:(moistT-dew);
+  const A=term(sd,V.sc1,V.sc2), B=term(md,V.mc1,V.mc2);
+  const haines=(A==null||B==null)?null:(A+B);
+  return {upperT,lowerT,dew,moistT,sd,md,A,B,haines};
+}
+
+function card(el,label,whenISO,tzAbbr,V,vname,r){
+  if(!r || r.haines==null){
+    el.innerHTML=`<div class="tag">${label}</div><h2>—</h2>
+      <div class="when">${whenISO?whenISO.replace('T',' ')+'  ('+tzAbbr+')':'time not in forecast window'}</div>
+      <p class="meta">No data for this hour. Try a day inside the forecast window, or a different location.</p>`;
+    return;
+  }
+  const c=catFor(r.haines);
+  el.innerHTML=`
+    <div class="tag">${label}</div>
+    <h2>${vname} variant</h2>
+    <div class="when">${whenISO.replace('T',' ')} &nbsp;(${tzAbbr})</div>
+    <div class="levels">${V.lower} &amp; ${V.upper} mb &nbsp;·&nbsp; dewpoint at ${V.moist} mb</div>
+    <table>
+      <tr><td class="k">T (${V.upper} mb) · upper</td><td class="v">${num(r.upperT)} °C</td></tr>
+      <tr><td class="k">T (${V.lower} mb) · lower</td><td class="v">${num(r.lowerT)} °C</td></tr>
+      <tr><td class="k">Td (${V.moist} mb)</td><td class="v">${num(r.dew)} °C</td></tr>
+      <tr class="rowsplit"><td class="k">Stability Δ</td><td class="v">${num(r.sd)} → A = ${r.A}</td></tr>
+      <tr><td class="k">Moisture Δ</td><td class="v">${num(r.md)} → B = ${r.B}</td></tr>
+    </table>
+    <div class="readout">
+      <div class="num bd-${c.key}">${r.haines}</div>
+      <div>
+        <span class="chip bg-${c.key}">${c.name}</span>
+        <div class="meta" style="margin-top:6px">A ${r.A} + B ${r.B} = ${r.haines}</div>
+      </div>
+    </div>`;
+}
+
+function placeLabel(p){ return [p.name,p.admin1,p.country].filter(Boolean).join(', '); }
+
+/* ---------- typeahead combobox ---------- */
+const qEl=$('q'), suggest=$('suggest');
+let geoResults=[], activeIdx=-1, geoAbort=null;
+
+function closeSuggest(){ suggest.hidden=true; suggest.innerHTML=''; qEl.setAttribute('aria-expanded','false');
+  qEl.removeAttribute('aria-activedescendant'); geoResults=[]; activeIdx=-1; }
+function openSuggest(){ suggest.hidden=false; qEl.setAttribute('aria-expanded','true'); }
+function renderInfo(text){ suggest.innerHTML=''; const d=document.createElement('div'); d.className='sg info';
+  d.textContent=text; suggest.appendChild(d); openSuggest(); }
+function setActive(i){
+  const opts=suggest.querySelectorAll('.sg:not(.info)');
+  opts.forEach(o=>o.classList.remove('active'));
+  activeIdx=i;
+  if(i>=0 && opts[i]){ opts[i].classList.add('active'); qEl.setAttribute('aria-activedescendant',opts[i].id);
+    opts[i].scrollIntoView({block:'nearest'}); }
+  else qEl.removeAttribute('aria-activedescendant');
+}
+function renderResults(list){
+  geoResults=list; activeIdx=-1; suggest.innerHTML='';
+  list.forEach((p,idx)=>{
+    const d=document.createElement('div'); d.className='sg'; d.setAttribute('role','option'); d.id='opt'+idx;
+    const main=document.createElement('div'); main.className='main'; main.textContent=placeLabel(p);
+    const sub=document.createElement('div'); sub.className='sub2';
+    sub.textContent=`${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}${p.timezone?' · '+p.timezone:''}`;
+    d.appendChild(main); d.appendChild(sub);
+    d.addEventListener('mousedown',e=>{ e.preventDefault(); selectPlace(p); });
+    d.addEventListener('mousemove',()=>setActive(idx));
+    suggest.appendChild(d);
+  });
+  openSuggest();
+}
+const debounce=(fn,ms)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
+
+async function liveSearch(){
+  const q=qEl.value.trim();
+  if(q.length<2){ closeSuggest(); return; }
+  if(geoAbort) geoAbort.abort();
+  geoAbort=new AbortController();
+  renderInfo('Searching…');
+  try{
+    const u=new URL('https://geocoding-api.open-meteo.com/v1/search');
+    u.searchParams.set('name',q); u.searchParams.set('count','6');
+    u.searchParams.set('language','en'); u.searchParams.set('format','json');
+    const r=await fetch(u,{signal:geoAbort.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(qEl.value.trim()!==q) return;          // stale response guard
+    const res=j.results||[];
+    if(!res.length){ renderInfo('No matches — add a state/country, or use coordinates below.'); return; }
+    renderResults(res);
+  }catch(e){
+    if(e.name==='AbortError') return;
+    renderInfo('Search error — you can still enter coordinates below.');
+  }
+}
+const onType=debounce(liveSearch,250);
+
+qEl.addEventListener('input',onType);
+qEl.addEventListener('keydown',e=>{
+  const open=!suggest.hidden;
+  if(e.key==='ArrowDown'){ e.preventDefault(); if(!open || !geoResults.length){ liveSearch(); return; }
+    setActive(Math.min(activeIdx+1, geoResults.length-1)); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); if(open && geoResults.length) setActive(Math.max(activeIdx-1,0)); }
+  else if(e.key==='Enter'){ if(open && geoResults.length){ e.preventDefault();
+    selectPlace(geoResults[activeIdx>=0?activeIdx:0]); } }
+  else if(e.key==='Escape'){ closeSuggest(); }
+});
+qEl.addEventListener('focus',()=>{ if(geoResults.length) openSuggest(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('.combo')) closeSuggest(); });
+
+function selectPlace(p){
+  $('lat').value=p.latitude.toFixed(3);
+  $('lon').value=p.longitude.toFixed(3);
+  if(p.timezone) $('tz').value=p.timezone;      // timezone follows the chosen location
+  qEl.value=placeLabel(p);
+  $('place').textContent='Location: '+placeLabel(p)+(p.timezone?'  ·  '+p.timezone:'');
+  closeSuggest();
+  run();
+}
+
+async function run(ev){
+  if(ev) ev.preventDefault();
+  const lat=$('lat').value.trim(), lon=$('lon').value.trim();
+  if(!lat||!lon){ setStatus('Enter coordinates or search a place first.',true); return; }
+  const date=$('date').value||todayISO();
+  const tzField=$('tz').value.trim();
+  const useAuto=(tzField===''||tzField.toLowerCase()==='auto');
+  const tzParam=useAuto?'auto':tzField;
+  setStatus('Fetching model data…'); $('cards').hidden=true;
+
+  const u=new URL('https://api.open-meteo.com/v1/forecast');
+  u.searchParams.set('latitude',lat);
+  u.searchParams.set('longitude',lon);
+  u.searchParams.set('hourly','temperature_950hPa,temperature_850hPa,temperature_700hPa,temperature_500hPa,dew_point_700hPa,dew_point_850hPa');
+  u.searchParams.set('timezone',tzParam);
+  u.searchParams.set('forecast_days','5');
+
+  try{
+    const res=await fetch(u);
+    if(!res.ok) throw new Error('API returned HTTP '+res.status);
+    const j=await res.json();
+    if(j.error) throw new Error(j.reason||'API error');
+    const resolvedTz=j.timezone||tzParam;
+    const abbr=j.timezone_abbreviation||resolvedTz;
+    if(useAuto) $('tz').value=resolvedTz;
+    const H=j.hourly, times=H.time;
+    const dayKey=`${date}T16:00`, nightKey=`${addDays(date,1)}T04:00`;
+    const di=times.indexOf(dayKey), ni=times.indexOf(nightKey);
+    const V=VARIANTS[$('variant').value], vname=$('variant').value;
+    card($('card-day'),'Daytime · 1600', di>=0?dayKey:null, abbr, V, vname, di>=0?computeAt(H,di,V):null);
+    card($('card-night'),'Overnight · 0400', ni>=0?nightKey:null, abbr, V, vname, ni>=0?computeAt(H,ni,V):null);
+    $('cards').hidden=false;
+    const gp=(j.latitude!=null)?` · grid ${j.latitude.toFixed(2)}, ${j.longitude.toFixed(2)} (${Math.round(j.elevation)} m)`:'';
+    $('src').textContent=`Source: Open-Meteo /v1/forecast · ${resolvedTz}${gp}. Fetched ${new Date().toLocaleString()}.`;
+    setStatus((di<0||ni<0)?'Loaded — one requested hour is outside the forecast window.':'Loaded.');
+  }catch(e){
+    setStatus('Could not load: '+e.message+'.  If this fails on your network too, download this file and open it directly in your browser.',true);
+  }
+}
+
+$('date').value=todayISO();
+$('f').addEventListener('submit',run);
+$('loc').addEventListener('click',()=>{
+  setStatus('Requesting location…');
+  if(!navigator.geolocation){ setStatus('Geolocation not available.',true); return; }
+  navigator.geolocation.getCurrentPosition(
+    p=>{ $('lat').value=p.coords.latitude.toFixed(3); $('lon').value=p.coords.longitude.toFixed(3);
+         $('tz').value='auto'; $('place').textContent=''; qEl.value=''; closeSuggest(); run(); },
+    ()=>{ setStatus('Location permission denied — enter coordinates manually.',true); }
+  );
+});
+run();
+</script>
+</body>
+</html>
